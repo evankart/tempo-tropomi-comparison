@@ -9,8 +9,11 @@ contents. If the file already exists it is read back instead. Delete a file to r
     EPA AQS surface monitors                    needs aqs_config.json
 
 """
+# Pylance flags ee.data / ee.batch as private; they are Earth Engine's documented API.
+# pyright: reportPrivateImportUsage=false
 import json
 import time
+from typing import Any
 
 import ee
 import numpy as np
@@ -45,7 +48,7 @@ def init():
     ee.Initialize(project=EE_PROJECT)
 
 
-def _get(ee_object, tries=4):
+def _get(ee_object, tries=4) -> Any:
     """ee getInfo() with retries to avoid time out on long server-side jobs."""
     for attempt in range(tries):
         try:
@@ -214,7 +217,7 @@ def _get_or_export(img, name, proj):
     task = ee.batch.Export.image.toAsset(image=img.clip(study_area()), description=name,
                                          assetId=asset_id, region=study_area(),
                                          crs=grid['crs'], crsTransform=grid['transform'],
-                                         maxPixels=1e9)
+                                         maxPixels=1_000_000_000)
     task.start()
     print(f'  exporting {name} to an Earth Engine asset (one time, a few minutes)',
           end='', flush=True)

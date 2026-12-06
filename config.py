@@ -4,7 +4,8 @@ STUDY_YEAR = 2025
 BBOX = (-91.5, 29.5, -90.0, 31.0)      # Baton Rouge to New Orleans
 CLOUD_MAX = 0.1                        # cloud fracton threshold - keep pixels with cloud fraction below this
 LOCAL_TZ = 'America/Chicago'
-MATCH_WINDOW_MIN = 30                  # coincidence window for matching TEMPO scans to TROPOMI passes
+MATCH_WINDOW_MIN = 30                  # TEMPO scan and TROPOMI orbit count as concurrent if their
+                                       # midpoints are this close (~1 h windows overlapping by half or more)
 
 # EPA AQS NO2 monitors inside the study box
 MONITORS = [
