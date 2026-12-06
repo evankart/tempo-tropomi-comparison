@@ -19,11 +19,11 @@ MONITORS = [
 ]
 
 ROOT = Path(__file__).resolve().parent
-DATA_DIR = ROOT / 'data' / 'cancer_alley'
+DATA_DIR = ROOT / 'data' / 'raw'
 RESULTS_DIR = ROOT / 'results'
 
 
 def data_file(name, ext='csv'):
-    """Where file is saved in step 1 anb read in steps 2-3, e.g. data/cancer_alley/pairs_annual_cf01_2025.csv"""
+    """Where file is saved in step 1 anb read in steps 2-3, e.g. data/raw/pairs_annual_cf01_2025.csv"""
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     return DATA_DIR / f'{name}_cf{round(CLOUD_MAX * 10):02d}_{STUDY_YEAR}.{ext}'
