@@ -27,4 +27,4 @@ if __name__ == '__main__':
     fetch.fetch_map_context()   # parish lines, river, interstates
     fetch.fetch_map()           # TEMPO and TROPOMI annual averages on the 0.02° grid
 
-    print('Done. Next: python 02_headline_stats.py')
+    print('Done. Next: python 02_stats.py')
