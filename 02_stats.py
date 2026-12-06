@@ -27,7 +27,7 @@ if __name__ == '__main__':
         'sensor_agreement':  'TEMPO vs TROPOMI (paired ~5.5 km cells, x1e14 molec/cm2)',
         'bias_by_level':     'Bias by NO2 level',
         'ground_summary':    'Each satellite vs AQS monitors',
-        'same_time_summary': f'Same site, same time (TEMPO within {C.MATCH_WINDOW_MIN} min of TROPOMI)',
+        'same_time_summary': 'Same site, same time (concurrent TEMPO scan and TROPOMI orbit)',
     }
     for name, title in sections.items():
         table = tables[name]

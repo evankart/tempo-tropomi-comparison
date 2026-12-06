@@ -7,7 +7,6 @@ API Logins:
   EPA AQS:        email + key in aqs_config.json
 
 """
-import config as C
 import fetch
 
 if __name__ == '__main__':
