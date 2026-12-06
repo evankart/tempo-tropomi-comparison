@@ -11,6 +11,7 @@ contents. If the file already exists it is read back instead. Delete a file to r
 """
 # Pylance flags ee.data / ee.batch as private; they are Earth Engine's documented API.
 # pyright: reportPrivateImportUsage=false
+import hashlib
 import json
 import time
 from typing import Any
@@ -108,26 +109,36 @@ def regrid(img, native_proj, target_proj):
 
 # ------------------------------------------------------------ observation times
 def fetch_scan_times(sensor):
-    """Time window of every image (a TROPOMI orbit or a TEMPO scan, each about an hour)
-    and its midpoint, used as the observation time. Level 3 data has no per-pixel time.
-    Columns: start_ms (the image's Earth Engine timestamp, joins other tables), time (UTC)."""
+    """Time window of every image that covers the study box (a TROPOMI orbit or a TEMPO
+    scan) and its midpoint, used as the observation time. Level 3 data has no per-pixel
+    time. Columns: start_ms (Earth Engine timestamp, joins other tables), time (UTC)."""
     cache = C.data_file(f'{sensor}_scan_times')
     if cache.exists():
         print(f'  already have {cache.name}, skipping')
         return pd.read_csv(cache, parse_dates=['time'])
 
+    centre = study_area().centroid()
+
+    def covers_centre(img):   # sun angle is stored wherever the image has data
+        sza = img.select('solar_zenith_angle').reduceRegion(ee.Reducer.first(), centre, 1000)
+        return img.set('sza', sza.get('solar_zenith_angle'))
+
     rows = []
     for start, end in _months():
-        images = (ee.ImageCollection(SENSORS[sensor]['collection'])
-                  .filterDate(start, end).filterBounds(study_area()))
+        images = (ee.ImageCollection(SENSORS[sensor]['collection']).filterDate(start, end)
+                  .filterBounds(centre).map(covers_centre).filter(ee.Filter.notNull(['sza'])))
         rows += _get(images.reduceColumns(ee.Reducer.toList(2),
                                           ['system:time_start', 'system:time_end']).get('list'))
         print(f'  {sensor} scan times: {len(rows)} so far')
 
-    df = pd.DataFrame(rows, columns=['start_ms', 'end_ms'])
-    df['end_ms'] = df['end_ms'].fillna(df['start_ms'] + 3_600_000)   # if no end time, assume 1 h
-    df['time'] = pd.to_datetime((df['start_ms'] + df['end_ms']) / 2, unit='ms', utc=True)
-    df = df[['start_ms', 'time']].sort_values('time')
+    # Window end: the image's own end time, but no later than the next image's start or
+    # one hour. (TEMPO's Earth Engine end time is a day after its start, not the scan end;
+    # its scans run back to back every 40-60 min.)
+    df = pd.DataFrame(rows, columns=['start_ms', 'end_ms']).sort_values('start_ms')
+    end_ms = np.fmin(df['end_ms'], df['start_ms'].shift(-1))
+    end_ms = np.fmin(end_ms.fillna(np.inf), df['start_ms'] + 3_600_000)
+    df['time'] = pd.to_datetime((df['start_ms'] + end_ms) / 2, unit='ms', utc=True)
+    df = df[['start_ms', 'time']]
     df.to_csv(cache, index=False)
     return df
 
@@ -164,12 +175,22 @@ def fetch_at_monitors(sensor):
 
 
 # ------------------------------------------------------------- annual composites
+def _matched():
+    return stats.match_scans(fetch_scan_times('tropomi'), fetch_scan_times('tempo'))
+
+
+def _fingerprint():
+    m = _matched()
+    ids = ','.join(map(str, sorted(m['tempo_start_ms']) + sorted(m['tropomi_start_ms'])))
+    return hashlib.md5(f'{C.CLOUD_MAX}|{ids}'.encode()).hexdigest()[:8]
+
+
 def annual_means():
     """{'tempo': image, 'tropomi': image}: each sensor's mean for the study year on its
     own grid, in native units. Only concurrent observations are used: every TROPOMI orbit
     with a concurrent TEMPO scan (see stats.match_scans), and those TEMPO scans."""
     start, end = f'{C.STUDY_YEAR}-01-01', f'{C.STUDY_YEAR + 1}-01-01'
-    matched = stats.match_scans(fetch_scan_times('tropomi'), fetch_scan_times('tempo'))
+    matched = _matched()
     means = {}
     for sensor in SENSORS:
         keep = ee.Filter.inList('system:time_start',
@@ -266,8 +287,9 @@ def fetch_map():
     # Earth Engine assets on each sensor's own grid once, then read back.
     tempo_proj, tropomi_proj = native_projection('tempo'), native_projection('tropomi')
     means = annual_means()
-    cf = f'cf{round(C.CLOUD_MAX * 10):02d}'
-    tag = f'{C.STUDY_YEAR}_{cf}_concurrent'
+    # Asset names carry a fingerprint of the cloud filter and the matched images, so
+    # any change to either exports fresh assets instead of reusing stale ones.
+    tag = f'{C.STUDY_YEAR}_{_fingerprint()}'
     tempo = _get_or_export(means['tempo'], f'tempo_annual_{tag}', tempo_proj)
     tropomi = _get_or_export(means['tropomi'], f'tropomi_annual_{tag}', tropomi_proj)
 
