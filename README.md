@@ -35,8 +35,8 @@ Save it as `aqs_config.json` in the repo root (gitignored):
 
 ```bash
 python 01_fetch_data.py       # download to data/   (Earth Engine + EPA AQS logins)
-python 02_headline_stats.py   # tables to results/ + check against the abstract
-python 03_poster_figures.py   # figures to figures/
+python 02_stats.py   # tables to results/
+python 03_figures.py   # figures to figures/
 ```
 
 Step 1 skips files already in `data/`; delete one to refetch it. Steps 2 and 3 work offline.
@@ -45,7 +45,7 @@ Step 1 skips files already in `data/`; delete one to refetch it. Steps 2 and 3 w
 
 | File | What it holds |
 |---|---|
-| `01_fetch_data.py`, `02_headline_stats.py`, `03_poster_figures.py` | The three steps that call the modules below |
+| `01_fetch_data.py`, `02_stats.py`, `03_figures.py` | The three steps that call the modules below |
 | `config.py` | Basic settings: study bounding box, year, cloud filter threshold, monitors, map time periods |
 | `fetch.py` | Download data from Earth Engine (TEMPO/TROPOMI) and EPA (AQS). Used in Step 1. |
 | `stats.py` | Load the downloaded files and run stats |

@@ -36,4 +36,4 @@ if __name__ == '__main__':
         header = name not in ('sensor_agreement', 'same_time_summary')   # one-row tables
         print(f'\n{title}\n{"-" * len(title)}\n{table.to_string(header=header)}')
 
-    print('\nTables saved to results/. Next: python 03_poster_figures.py')
+    print('\nTables saved to results/. Next: python 03_figures.py')
