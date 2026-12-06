@@ -135,8 +135,10 @@ def fetch_scan_times(sensor):
     # one hour. (TEMPO's Earth Engine end time is a day after its start, not the scan end;
     # its scans run back to back every 40-60 min.)
     df = pd.DataFrame(rows, columns=['start_ms', 'end_ms']).sort_values('start_ms')
-    end_ms = np.fmin(df['end_ms'], df['start_ms'].shift(-1))
-    end_ms = np.fmin(end_ms.fillna(np.inf), df['start_ms'] + 3_600_000)
+    end_ms = pd.concat([df['end_ms'],                        # the image's own end
+                        df['start_ms'].shift(-1),             # next image's start
+                        df['start_ms'] + 3_600_000], axis=1   # one hour
+                       ).min(axis=1)                          # earliest of the three
     df['time'] = pd.to_datetime((df['start_ms'] + end_ms) / 2, unit='ms', utc=True)
     df = df[['start_ms', 'time']]
     df.to_csv(cache, index=False)
