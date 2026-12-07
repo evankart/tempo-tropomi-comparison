@@ -4,6 +4,7 @@ Steps 2 and 3: load the downloaded files and compute the statistics.
 
 """
 import json
+from typing import cast
 
 import numpy as np
 import pandas as pd
@@ -131,7 +132,7 @@ def sensor_agreement(pairs):
     }
 
 
-def bias_by_level(pairs, edges=(15, 20, 25, 30, 35)):
+def bias_by_level(pairs, edges=(15, 20, 25, 30)):
     """NMB of TEMPO relative to TROPOMI within NO2 bins (edges in x1e14 molec/cm2).
     Pixels are binned on the average of the two sensors, so neither one's own
     noise decides which bin a pixel lands in."""
@@ -159,6 +160,11 @@ def pair_with_aqs(satellite, aqs, sensor):
     return hourly.merge(aqs, on=['site_id', 'hour'])
 
 
+def _minutes(n):
+    """n minutes as a Timedelta (typed for merge_asof's tolerance)."""
+    return cast(pd.Timedelta, pd.Timedelta(minutes=n))
+
+
 def match_scans(tropomi_scans, tempo_scans, window_min=C.MATCH_WINDOW_MIN):
     """Pair each TROPOMI orbit with the concurrent TEMPO scan: the one whose time window
     overlaps it most, i.e. nearest midpoint, if within window_min. Used for the annual
@@ -166,7 +172,7 @@ def match_scans(tropomi_scans, tempo_scans, window_min=C.MATCH_WINDOW_MIN):
     m = pd.merge_asof(tropomi_scans.sort_values('time'),
                       tempo_scans.sort_values('time').rename(columns={'time': 'tempo_time'}),
                       left_on='time', right_on='tempo_time', direction='nearest',
-                      tolerance=pd.Timedelta(minutes=window_min),
+                      tolerance=_minutes(window_min),
                       suffixes=('', '_tempo')).dropna(subset=['tempo_time'])
     return m.rename(columns={'start_ms': 'tropomi_start_ms', 'start_ms_tempo': 'tempo_start_ms'})
 
@@ -180,7 +186,7 @@ def match_at_monitors(tempo, tropomi, aqs, window_min=C.MATCH_WINDOW_MIN):
                       tempo[['site_id', 'time', 'tempo']].sort_values('time')
                       .rename(columns={'time': 'tempo_time'}),
                       left_on='time', right_on='tempo_time', by='site_id',
-                      direction='nearest', tolerance=pd.Timedelta(minutes=window_min))
+                      direction='nearest', tolerance=_minutes(window_min))
     m = m.dropna(subset=['tempo'])
     return m.merge(aqs, on=['site_id', 'hour'])
 
@@ -254,19 +260,16 @@ def same_time_comparison(both, draws=1000, seed=0):
     return table, summary
 
 
-# --------------------------------------------------------------- 3. diurnal cycle
-def diurnal_cycle(aqs, tempo_paired, min_scans=100):
-    """Mean NO2 by local hour: AQS at all 24 hours, TEMPO for daylight hours with
-    at least `min_scans` matchups. Both are averaged over the same monitor sites."""
-    def local_hour(s):
-        return s.dt.tz_convert(C.LOCAL_TZ).dt.hour
-
-    surface = aqs.groupby(local_hour(aqs['hour']))['aqs'].mean().rename('aqs_ppb')
-    tempo = tempo_paired.groupby(local_hour(tempo_paired['hour']))['tempo'].agg(['mean', 'size'])
-    tempo = tempo[tempo['size'] >= min_scans]
-    out = pd.concat([surface, tempo['mean'].rename('tempo_column'),
-                     tempo['size'].rename('tempo_n')], axis=1)
-    return out.rename_axis('local_hour')
+# ----------------------------------------------------------- 3. TEMPO coverage
+def tempo_coverage(tempo, min_scans=100):
+    """Each local hour as 'always' (every season has >= min_scans TEMPO scans),
+    'sometimes' (some scans, but not in every season) or 'never'."""
+    lt = tempo['time'].dt.tz_convert(C.LOCAL_TZ)
+    season = (lt.dt.month % 12) // 3          # 0 DJF, 1 MAM, 2 JJA, 3 SON
+    n = tempo.groupby([lt.dt.hour, season]).size().unstack(fill_value=0)
+    n = n.reindex(index=range(24), columns=range(4), fill_value=0)
+    return {h: 'always' if (n.loc[h] >= min_scans).all() else
+               'sometimes' if n.loc[h].sum() > 0 else 'never' for h in range(24)}
 
 
 # ------------------------------------------------------- everything in one call
@@ -279,7 +282,6 @@ def run_all(pairs, aqs, tempo, tropomi):
       ground_summary     site-mean and pooled statistics (3 rows)
       same_time_by_site  both satellites on matched observations, same AQS readings
       same_time_summary  ... and the site-mean difference with its 95% interval
-      diurnal_cycle      mean AQS and TEMPO NO2 by local hour
     """
     tempo_aqs = pair_with_aqs(tempo, aqs, 'tempo')
     tropomi_aqs = pair_with_aqs(tropomi, aqs, 'tropomi')
@@ -304,7 +306,6 @@ def run_all(pairs, aqs, tempo, tropomi):
         'ground_summary': summary.set_index('comparison'),
         'same_time_by_site': same_time_table,
         'same_time_summary': pd.DataFrame([same_time_summary]),
-        'diurnal_cycle': diurnal_cycle(aqs, tempo_aqs),
         # kept for the figure scripts
         '_tempo_aqs': tempo_aqs, '_tropomi_aqs': tropomi_aqs,
     }

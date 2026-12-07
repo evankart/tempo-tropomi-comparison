@@ -134,7 +134,7 @@ def fetch_scan_times(sensor):
     # Window end: the image's own end time, but no later than the next image's start or
     # one hour. (TEMPO's Earth Engine end time is a day after its start, not the scan end;
     # its scans run back to back every 40-60 min.)
-    df = pd.DataFrame(rows, columns=['start_ms', 'end_ms']).sort_values('start_ms')
+    df = pd.DataFrame(rows, columns=pd.Index(['start_ms', 'end_ms'])).sort_values('start_ms')
     end_ms = pd.concat([df['end_ms'],                        # the image's own end
                         df['start_ms'].shift(-1),             # next image's start
                         df['start_ms'] + 3_600_000], axis=1   # one hour
@@ -170,7 +170,7 @@ def fetch_at_monitors(sensor):
                      .get('list'))
         print(f'  {sensor} at monitors: {len(rows)} so far')
 
-    df = pd.DataFrame(rows, columns=['site_id', 'start_ms', sensor])
+    df = pd.DataFrame(rows, columns=pd.Index(['site_id', 'start_ms', sensor]))
     df[sensor] *= SENSORS[sensor]['to_1e14']
     df.to_csv(cache, index=False)
     return df
@@ -217,7 +217,7 @@ def fetch_pairs():
     sample = both.sample(region=study_area(), projection=common_projection())  # every cell
     rows = _get(sample.reduceColumns(ee.Reducer.toList(2), list(SENSORS)).get('list'))
 
-    df = pd.DataFrame(rows, columns=list(SENSORS))
+    df = pd.DataFrame(rows, columns=pd.Index(list(SENSORS)))
     for s in SENSORS:
         df[s] *= SENSORS[s]['to_1e14']
     df.to_csv(cache, index=False)
