@@ -14,7 +14,7 @@ import plots
 import stats
 
 if __name__ == '__main__':
-    plots.use_poster_style()
+    plots.use_figure_style()
 
     # Load data and compute the stats for figures
     pairs = stats.load_pairs()
