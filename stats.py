@@ -102,20 +102,17 @@ def normalize(x, lo=0.01, hi=0.99):
     return ((x - a) / (b - a)).clip(0, 1)
 
 
-def orthogonal_fit(x, y):
-    """Slope and intercept of y on x allowing for error in both (Deming, equal
-    variances). Ordinary least squares would understate the slope here."""
-    x, y = np.asarray(x), np.asarray(y)
-    sxx, syy, sxy = x.var(ddof=1), y.var(ddof=1), np.cov(x, y)[0, 1]
-    slope = (syy - sxx + np.sqrt((syy - sxx) ** 2 + 4 * sxy ** 2)) / (2 * sxy)
-    return float(slope), float(y.mean() - slope * x.mean())
+def ols_fit(x, y):
+    """Ordinary least-squares slope and intercept of y on x."""
+    slope, intercept = np.polyfit(x, y, 1)
+    return float(slope), float(intercept)
 
 
 # -------------------------------------------------- 1. TEMPO vs TROPOMI (pixels)
 def sensor_agreement(pairs):
     """Headline satellite-vs-satellite numbers from the paired pixel table."""
     tempo, tropomi = pairs['tempo'], pairs['tropomi']
-    slope, intercept = orthogonal_fit(tropomi, tempo)
+    slope, intercept = ols_fit(tropomi, tempo)
     return {
         'n_pixels': len(pairs),
         'R': pearson_r(tempo, tropomi),
