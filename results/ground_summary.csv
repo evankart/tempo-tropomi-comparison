@@ -1,0 +1,4 @@
+comparison,n,sites,site_mean_R,pooled_R,site_mean_RMSE_normalized,site_mean_JSD_normalized
+"TEMPO, all hours",12918,8,0.3887,0.4175,0.2491,0.2151
+"TEMPO, concurrent with TROPOMI",882,7,0.5014,0.6109,0.2334,0.1657
+TROPOMI,1067,7,0.5918,0.6789,0.1994,0.1199

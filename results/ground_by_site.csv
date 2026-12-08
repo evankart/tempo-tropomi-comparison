@@ -1,0 +1,23 @@
+comparison,site,n,R,RMSE_normalized,JSD_normalized
+"TEMPO, all hours",Dutchtown,1609,0.387,0.2279,0.1557
+"TEMPO, all hours",Capitol,1441,0.2114,0.2542,0.1711
+"TEMPO, all hours",Pride,1559,0.4465,0.2587,0.2705
+"TEMPO, all hours",Bayou Plaquemine,1671,0.6014,0.2176,0.1867
+"TEMPO, all hours",Kenner,1809,0.2719,0.308,0.4303
+"TEMPO, all hours",French Settlement,1630,0.3652,0.2575,0.1998
+"TEMPO, all hours",I-610,1591,0.4098,0.2137,0.1199
+"TEMPO, all hours",Port Allen,1608,0.4165,0.255,0.187
+"TEMPO, concurrent with TROPOMI",Dutchtown,122,0.7016,0.2125,0.228
+"TEMPO, concurrent with TROPOMI",Capitol,104,0.1703,0.295,0.112
+"TEMPO, concurrent with TROPOMI",Pride,121,0.5814,0.1695,0.0994
+"TEMPO, concurrent with TROPOMI",Bayou Plaquemine,123,0.7279,0.1909,0.1939
+"TEMPO, concurrent with TROPOMI",Kenner,164,0.3506,0.2734,0.2192
+"TEMPO, concurrent with TROPOMI",French Settlement,130,0.3266,0.2964,0.2345
+"TEMPO, concurrent with TROPOMI",Port Allen,118,0.6516,0.1963,0.0729
+TROPOMI,Dutchtown,148,0.6522,0.1588,0.1074
+TROPOMI,Capitol,123,0.5044,0.2041,0.0591
+TROPOMI,Pride,153,0.5091,0.2647,0.301
+TROPOMI,Bayou Plaquemine,148,0.7733,0.1865,0.1167
+TROPOMI,Kenner,200,0.3933,0.1947,0.1224
+TROPOMI,French Settlement,155,0.5915,0.2206,0.0838
+TROPOMI,Port Allen,140,0.7191,0.1663,0.0486
